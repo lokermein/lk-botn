@@ -337,7 +337,7 @@ async function startBot() {
         printQRInTerminal: false,
         logger: P({ level: 'silent' }),
         syncFullHistory: false
-   )};
+    });
         if (!sock.authState.creds.registered) {
     const phoneNumber = process.env.WA_PHONE || '79059135915';
     setTimeout(async () => {
