@@ -307,7 +307,8 @@ const C = {
     bgCyn: '\x1b[46m'
 }
 
-const LINE = '━━━━━━━━━━━━━━━━━━━━'function printBanner() {
+const LINE = '━━━━━━━━━━━━━━━━━━━━'
+    function printBanner() {
     const art = `
 ${C.cyn}${C.b}╔══════════════════════════════════════════╗
 ║                                          ║
