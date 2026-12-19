@@ -1,6 +1,8 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys')
 const qrcode = require('qrcode-terminal')
 const P = require('pino')
+const { createCanvas, loadImage } = require("@napi-rs/canvas");
+const waitingForBg = new Set();
 const fs = require('fs')
 
 const DATA_FILE = 'data.json'
@@ -182,7 +184,7 @@ function isAdmin(id) {
     return ADMIN_PHONES.some(p => clean.includes(p))
 }
 
-function taxWin(amount) { return Math.floor(amount * 0.9) }
+function taxWin(amount) { return Math.floor(amount * 0.85) }
 function getFarm(id) {
     if (!farm[id]) farm[id] = { chickens: 0, cows: 0, pigs: 0, sheep: 0 }
     return farm[id]
@@ -965,13 +967,23 @@ if (isCmd(text, 'профиль', 'profile')) {
         LINE
     ].join('\n')
 
-    if (ppUrl) {
-        await sock.sendMessage(from, { image: { url: ppUrl }, caption: profText }, { quoted: msg, mentions: [target] })
-    } else {
-        await sock.sendMessage(from, { text: profText }, { quoted: msg, mentions: [target] })
-    }
-    return
-}
+const buffer = await generateProfileImage(
+    target,
+    getBalance(target),
+    targetName,
+    rank.name,
+    7,
+    bio,
+    status,
+    title,
+    s.wins,
+    s.losses,
+    l.level,
+    l.xp
+);
+await sock.sendMessage(from, { image: buffer, caption: "📊 Карточка игрока" }, { quoted: msg });
+return
+
 
 // ===== РАНГИ =====
 if (isCmd(text, 'ранг', 'rank') || isCmd(text, 'ранги', 'ranks')) {
@@ -1049,7 +1061,31 @@ if (isCmd(text, 'топ', 'top')) {
     return
 }
 
-// ===== СТАТА =====
+// ==== СМЕНА ФОНА (.слт) ====
+if (text === ".слт") {
+    waitingForBg.add(sender);
+    await sock.sendMessage(from, { text: "📸 Отправь фото, которое хочешь поставить на фон профиля." }, { quoted: msg });
+    return;
+}
+
+if (msg.message.imageMessage && waitingForBg.has(sender)) {
+    try {
+        const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
+        const stream = await downloadContentFromMessage(msg.message.imageMessage, "image");
+        let buffer = Buffer.from([]);
+        for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+
+        const filePath = "./backgrounds/" + sender.split("@")[0] + ".jpg";
+        fs.writeFileSync(filePath, buffer);
+        waitingForBg.delete(sender);
+        await sock.sendMessage(from, { text: "✅ Фон обновлен! Напиши .стата, чтобы проверить." }, { quoted: msg });
+    } catch (e) {
+        console.log(e);
+        await sock.sendMessage(from, { text: "❌ Ошибка при сохранении фото." }, { quoted: msg });
+    }
+    return;
+
+        // ===== СТАТА =====
 if (isCmd(text, 'стата', 'stats')) {
     const s = getStats(sender)
     const statText = [
@@ -3696,6 +3732,49 @@ if (text && text.startsWith('.репутация')) {
             }
         }
     })
+}
+async function generateProfileImage(sender, balance, name, rankName, activity, bio, status, title, wins, losses, level, xp) {
+    const canvas = createCanvas(1280, 720);
+    const ctx = canvas.getContext("2d");
+
+    const personalBg = "./backgrounds/" + sender.split("@")[0] + ".jpg";
+    const bgPath = fs.existsSync(personalBg) ? personalBg : "./profile_bg.jpg";
+
+    try {
+        const bg = await loadImage(bgPath);
+        ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
+    } catch (e) {
+        ctx.fillStyle = "#111";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 55px sans-serif";
+    ctx.fillText(name || "Игрок", 730, 390);
+
+    ctx.fillStyle = "#00e5ff";
+    ctx.font = "bold 28px sans-serif";
+    ctx.fillText(rankName || "Новичок", 730, 440);
+
+    ctx.fillStyle = "#d8b4e2";
+    ctx.font = "bold 35px sans-serif";
+    ctx.fillText("Ур. " + (level || 1), 120, 590);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 32px sans-serif";
+    ctx.fillText("Био: " + (bio || "—"), 120, 640);
+    ctx.fillText("Статус: " + (status || "—"), 120, 680);
+    ctx.fillText("Титул: " + (title || "—"), 120, 720);
+
+    ctx.font = "bold 35px sans-serif";
+    ctx.fillText("Побед: " + (wins || 0), 600, 640);
+    ctx.fillText("Поражений: " + (losses || 0), 600, 680);
+
+    ctx.fillStyle = "#00e5ff";
+    ctx.font = "bold 40px sans-serif";
+    ctx.fillText("Баланс: " + (balance ? formatMoney(balance) : "0"), 850, 640);
+
+    return canvas.toBuffer("image/png");
 }
 
 startBot()
