@@ -3728,8 +3728,10 @@ if (text && text.startsWith('.репутация')) {
                     }, { quoted: msg })
                     delete pendingMath[sender]
                     return
-    }
-})
+                }
+            }
+        }
+    })
 }
 
 startBot()
