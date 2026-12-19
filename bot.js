@@ -1,8 +1,6 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys')
 const qrcode = require('qrcode-terminal')
 const P = require('pino')
-const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const waitingForBg = new Set();
 const fs = require('fs')
 
 const DATA_FILE = 'data.json'
@@ -184,7 +182,7 @@ function isAdmin(id) {
     return ADMIN_PHONES.some(p => clean.includes(p))
 }
 
-function taxWin(amount) { return Math.floor(amount * 0.85) }
+function taxWin(amount) { return Math.floor(amount * 0.9) }
 function getFarm(id) {
     if (!farm[id]) farm[id] = { chickens: 0, cows: 0, pigs: 0, sheep: 0 }
     return farm[id]
@@ -967,23 +965,13 @@ if (isCmd(text, 'профиль', 'profile')) {
         LINE
     ].join('\n')
 
-const buffer = await generateProfileImage(
-    target,
-    getBalance(target),
-    targetName,
-    rank.name,
-    7,
-    bio,
-    status,
-    title,
-    s.wins,
-    s.losses,
-    l.level,
-    l.xp
-);
-await sock.sendMessage(from, { image: buffer, caption: "📊 Карточка игрока" }, { quoted: msg });
-return
-
+    if (ppUrl) {
+        await sock.sendMessage(from, { image: { url: ppUrl }, caption: profText }, { quoted: msg, mentions: [target] })
+    } else {
+        await sock.sendMessage(from, { text: profText }, { quoted: msg, mentions: [target] })
+    }
+    return
+}
 
 // ===== РАНГИ =====
 if (isCmd(text, 'ранг', 'rank') || isCmd(text, 'ранги', 'ranks')) {
@@ -1061,31 +1049,7 @@ if (isCmd(text, 'топ', 'top')) {
     return
 }
 
-// ==== СМЕНА ФОНА (.слт) ====
-if (text === ".слт") {
-    waitingForBg.add(sender);
-    await sock.sendMessage(from, { text: "📸 Отправь фото, которое хочешь поставить на фон профиля." }, { quoted: msg });
-    return;
-}
-
-if (msg.message.imageMessage && waitingForBg.has(sender)) {
-    try {
-        const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
-        const stream = await downloadContentFromMessage(msg.message.imageMessage, "image");
-        let buffer = Buffer.from([]);
-        for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-
-        const filePath = "./backgrounds/" + sender.split("@")[0] + ".jpg";
-        fs.writeFileSync(filePath, buffer);
-        waitingForBg.delete(sender);
-        await sock.sendMessage(from, { text: "✅ Фон обновлен! Напиши .стата, чтобы проверить." }, { quoted: msg });
-    } catch (e) {
-        console.log(e);
-        await sock.sendMessage(from, { text: "❌ Ошибка при сохранении фото." }, { quoted: msg });
-    }
-    return;
-
-        // ===== СТАТА =====
+// ===== СТАТА =====
 if (isCmd(text, 'стата', 'stats')) {
     const s = getStats(sender)
     const statText = [
