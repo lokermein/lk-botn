@@ -3771,7 +3771,4 @@ async function generateProfileImage(sender, balance, name, rankName, activity, b
 
     return canvas.toBuffer("image/png");
 }
-})
-            }
-
 startBot()
