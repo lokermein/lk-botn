@@ -3731,8 +3731,7 @@ if (text && text.startsWith('.репутация')) {
                 }
             }
         }
-    })
-}
+    }
 async function generateProfileImage(sender, balance, name, rankName, activity, bio, status, title, wins, losses, level, xp) {
     const canvas = createCanvas(1280, 720);
     const ctx = canvas.getContext("2d");
