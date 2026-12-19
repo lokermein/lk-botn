@@ -3728,47 +3728,8 @@ if (text && text.startsWith('.репутация')) {
                     }, { quoted: msg })
                     delete pendingMath[sender]
                     return
-async function generateProfileImage(sender, balance, name, rankName, activity, bio, status, title, wins, losses, level, xp) {
-    const canvas = createCanvas(1280, 720);
-    const ctx = canvas.getContext("2d");
-
-    const personalBg = "./backgrounds/" + sender.split("@")[0] + ".jpg";
-    const bgPath = fs.existsSync(personalBg) ? personalBg : "./profile_bg.jpg";
-
-    try {
-        const bg = await loadImage(bgPath);
-        ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
-    } catch (e) {
-        ctx.fillStyle = "#111";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 55px sans-serif";
-    ctx.fillText(name || "Игрок", 730, 390);
-
-    ctx.fillStyle = "#00e5ff";
-    ctx.font = "bold 28px sans-serif";
-    ctx.fillText(rankName || "Новичок", 730, 440);
-
-    ctx.fillStyle = "#d8b4e2";
-    ctx.font = "bold 35px sans-serif";
-    ctx.fillText("Ур. " + (level || 1), 120, 590);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 32px sans-serif";
-    ctx.fillText("Био: " + (bio || "—"), 120, 640);
-    ctx.fillText("Статус: " + (status || "—"), 120, 680);
-    ctx.fillText("Титул: " + (title || "—"), 120, 720);
-
-    ctx.font = "bold 35px sans-serif";
-    ctx.fillText("Побед: " + (wins || 0), 600, 640);
-    ctx.fillText("Поражений: " + (losses || 0), 600, 680);
-
-    ctx.fillStyle = "#00e5ff";
-    ctx.font = "bold 40px sans-serif";
-    ctx.fillText("Баланс: " + (balance ? formatMoney(balance) : "0"), 850, 640);
-
-    return canvas.toBuffer("image/png");
+})
 }
+
 startBot()
