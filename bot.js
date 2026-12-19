@@ -347,7 +347,7 @@ async function startBot() {
         } catch (err) {
             console.log('Ошибка получения кода:', err.message);
         }
-    }, 3000);
+    }, 8000);
     }
 
 
