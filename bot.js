@@ -3728,6 +3728,7 @@ if (text && text.startsWith('.репутация')) {
                     }, { quoted: msg })
                     delete pendingMath[sender]
                     return
+                }
 })
 
 async function generateProfileImage(sender, balance, name, rankName, activity, bio, status, title, wins, losses, level, xp) {
