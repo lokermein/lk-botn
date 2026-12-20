@@ -307,8 +307,8 @@ const C = {
     bgCyn: '\x1b[46m'
 }
 
-const LINE = '================';
-function printBanner() {
+const LINE = '━━━━━━━━━━━━━━━━━━━━'
+    function printBanner() {
     const art = `
 ${C.cyn}${C.b}╔══════════════════════════════════════════╗
 ║                                          ║
@@ -337,7 +337,19 @@ async function startBot() {
         printQRInTerminal: false,
         logger: P({ level: 'silent' }),
         syncFullHistory: false
-    })
+    });
+        if (!sock.authState.creds.registered) {
+    const phoneNumber = process.env.WA_PHONE || '79059135915';
+    setTimeout(async () => {
+        try {
+            const code = await sock.requestPairingCode(phoneNumber);
+            console.log('\n\n🔑 ВАШ КОД ДЛЯ ПОДКЛЮЧЕНИЯ:', code, '\n\n');
+        } catch (err) {
+            console.log('Ошибка получения кода:', err.message);
+        }
+    }, 8000);
+    }
+
 
     sock.ev.on('creds.update', saveCreds)
 
