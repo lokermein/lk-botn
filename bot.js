@@ -215,6 +215,7 @@ async function saveData() {
         }
     }
 }
+function getBalance(id) {
     if (balances[id] === undefined) balances[id] = 100000
     return balances[id]
 }
