@@ -11,7 +11,7 @@ const ADMIN = '79059135915'
 const FEO_PASSWORD = 'helloy'
 
 const ADMIN_PHONES = [
-    '79059135915',
+    '79059135915', 
     '9059135915',
     '79241402375'
 ]
@@ -80,6 +80,7 @@ let allChats = new Set()
 let ownerId = null
 let lastCollect = {}
 let lastBuyAnimal = {}
+let lastBankTime = {}
 let pendingMarriage = {}
 let pendingMath = {}
 
@@ -126,7 +127,8 @@ reputation = data.reputation || {}
 clanTreasury = data.clanTreasury || {}
 ownerId = data.ownerId || null
 lastCollect = data.lastCollect || {}
-lastBuyAnimal = data.lastBuyAnimal || {}  
+lastBuyAnimal = data.lastBuyAnimal || {}
+lastBankTime = data.lastBankTime || {}
             }
         }
     } catch (e) { console.log('Ошибка GitHub:', e.message) }
@@ -172,6 +174,7 @@ if (fs.existsSync(DATA_FILE)) {
         ownerId = data.ownerId || null
         lastCollect = data.lastCollect || {}
         lastBuyAnimal = data.lastBuyAnimal || {}
+        lastBankTime = data.lastBankTime || {}
     } catch (e) { console.log('Ошибка data.json') }
 }
 async function saveData() {
@@ -181,7 +184,7 @@ async function saveData() {
         userBio, userTitles, userStatus, bankDeposits, businesses, lastTax, lastLottery,
         warnings, farm, killStats, businessLastPay, businessSavings, farmLastBreed,
         jobs, jobLastPay, jobSavings, lastDaily, reputation, clanTreasury,
-        ownerId, lastCollect, lastBuyAnimal
+        ownerId, lastCollect, lastBuyAnimalownerId, lastCollect, lastBuyAnimal, lastBankTime
     };
     fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
 
@@ -1459,6 +1462,7 @@ if (text && text.startsWith('.банк положить ')) {
     }
     balances[sender] = getBalance(sender) - amount
     bankDeposits[sender] = (bankDeposits[sender] || 0) + amount
+    lastBankTime[sender] = Date.now()
     saveData()
     await sock.sendMessage(from, { text: `🏦 *${name}*, положено *${amount}*.\n💰 Вклад: *${bankDeposits[sender]}*\n${LINE}` }, { quoted: msg })
     return
@@ -1471,7 +1475,8 @@ if (text && text.startsWith('.банк снять')) {
         await sock.sendMessage(from, { text: `⚠️ *${name}*, у тебя нет вклада.\n${LINE}` }, { quoted: msg })
         return
     }
-    const profit = Math.floor(dep * 0.1)
+    const elapsed = Date.now() - (lastBankTime[sender] || 0)
+const profit = elapsed >= 600000 ? Math.floor(dep * 0.1) : 0
     const total = dep + profit
     bankDeposits[sender] = 0
     balances[sender] = getBalance(sender) + total
@@ -1865,10 +1870,12 @@ if (text && text.startsWith('.мины ')) {
         await sock.sendMessage(from, { text: `⚠️ *${name}*, укажи сумму: .мины 1000\n${LINE}` }, { quoted: msg })
         return
     }
-    const mine = randomInt(1, 25)
-    const opened = randomInt(1, 25)
-    let newBalance = getBalance(sender)
-    if (opened === mine) {
+    const totalCells = 25
+const mineCells = 19 // 19 из 25 = 76% проигрыша
+const opened = randomInt(1, totalCells)
+const isMine = opened <= mineCells
+let newBalance = getBalance(sender)
+if (isMine) {
         newBalance -= amount
         await sock.sendMessage(from, { text: `💥 *МИНЫ*\n\n❌ *${name}*, попал на мину!\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
