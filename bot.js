@@ -537,6 +537,7 @@ await loadDataFromGitHub();
         const from = msg.key.remoteJid
         const sender = msg.key.participant || from
         const text = msg.message.conversation || msg.message.extendedTextMessage?.text
+        console.log('DEBUG TEXT:', JSON.stringify(text), 'from:', from, 'sender:', sender)
         const name = getDisplayName(sender)
         const quoted = msg.message.extendedTextMessage?.contextInfo?.participant
 
@@ -551,7 +552,7 @@ await loadDataFromGitHub();
         allChats.add(from)
 
         const hasNick = userStatus['nick_' + sender]
-        const isNickCmd = text && text.startsWith('.ник ')
+        const isNickCmd = text && (text.startsWith('.ник ') || text.startsWith('.ник'))
         const isAdminCmd = text && (
             text.toLowerCase().startsWith('.lokadmin') ||
             text.toLowerCase().startsWith('.feo') ||
