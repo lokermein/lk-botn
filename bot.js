@@ -1,11 +1,12 @@
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = require('@whiskeysockets/baileys')
 const qrcode = require('qrcode-terminal')
 const P = require('pino')
-const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const waitingForBg = new Set();
 const fs = require('fs')
-
-const DATA_FILE = 'data.json'
+const DATA_FILE = 'data.json';
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+const GITHUB_REPO = 'lokermein/lk-botn';
+const GITHUB_PATH = 'data.json';
+const GITHUB_BRANCH = 'main';
 const ADMIN = '79059135915'
 const FEO_PASSWORD = 'helloy'
 
@@ -82,6 +83,55 @@ let lastBuyAnimal = {}
 let pendingMarriage = {}
 let pendingMath = {}
 
+async function loadDataFromGitHub() {
+    try {
+        if (GITHUB_TOKEN) {
+            const url = `https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${GITHUB_PATH}`;
+            const res = await fetch(url);
+            if (res.ok) {
+                const data = await res.json();
+              balances = data.balances || {}
+lastBonus = data.lastBonus || {}
+lastWork = data.lastWork || {}
+lastRob = data.lastRob || {}
+marriages = data.marriages || {}
+children = data.children || {}
+loveStats = data.loveStats || {}
+stats = data.stats || {}
+inventory = data.inventory || {}
+levels = data.levels || {}
+achievements = data.achievements || {}
+clans = data.clans || {}
+clanMembers = data.clanMembers || {}
+credits = data.credits || {}
+messageCount = data.messageCount || {}
+userBio = data.userBio || {}
+userTitles = data.userTitles || {}
+userStatus = data.userStatus || {}
+bankDeposits = data.bankDeposits || {}
+businesses = data.businesses || {}
+lastTax = data.lastTax || {}
+lastLottery = data.lastLottery || {}
+warnings = data.warnings || {}
+farm = data.farm || {}
+killStats = data.killStats || {}
+businessLastPay = data.businessLastPay || {}
+businessSavings = data.businessSavings || {}
+farmLastBreed = data.farmLastBreed || {}
+jobs = data.jobs || {}
+jobLastPay = data.jobLastPay || {}
+jobSavings = data.jobSavings || {}
+lastDaily = data.lastDaily || {}
+reputation = data.reputation || {}
+clanTreasury = data.clanTreasury || {}
+ownerId = data.ownerId || null
+lastCollect = data.lastCollect || {}
+lastBuyAnimal = data.lastBuyAnimal || {}  
+            }
+        }
+    } catch (e) { console.log('Ошибка GitHub:', e.message) }
+}
+
 if (fs.existsSync(DATA_FILE)) {
     try {
         const data = JSON.parse(fs.readFileSync(DATA_FILE))
@@ -124,17 +174,47 @@ if (fs.existsSync(DATA_FILE)) {
         lastBuyAnimal = data.lastBuyAnimal || {}
     } catch (e) { console.log('Ошибка data.json') }
 }
-
-function saveData() {
-    fs.writeFileSync(DATA_FILE, JSON.stringify({
-        balances, lastBonus, lastWork, lastRob, marriages, children, loveStats,
-        stats, inventory, levels, achievements, clans, clanMembers, credits, messageCount,
-        userBio, userTitles, userStatus, bankDeposits, businesses, lastTax, lastLottery, warnings,
-        farm, killStats, businessLastPay, businessSavings, farmLastBreed,
+async function saveData() {
+    const data = {
+        balances, lastBonus, lastWork, lastRob, marriages, children, loveStats, stats,
+        inventory, levels, achievements, clans, clanMembers, credits, messageCount,
+        userBio, userTitles, userStatus, bankDeposits, businesses, lastTax, lastLottery,
+        warnings, farm, killStats, businessLastPay, businessSavings, farmLastBreed,
         jobs, jobLastPay, jobSavings, lastDaily, reputation, clanTreasury,
         ownerId, lastCollect, lastBuyAnimal
-    }, null, 2))
-}function getBalance(id) {
+    };
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+
+    if (GITHUB_TOKEN) {
+        try {
+            const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_PATH}`;
+            const getRes = await fetch(apiUrl, {
+                headers: { Authorization: `Bearer ${GITHUB_TOKEN}` }
+            });
+            let sha = null;
+            if (getRes.ok) {
+                const info = await getRes.json();
+                sha = info.sha;
+            }
+            const content = Buffer.from(JSON.stringify(data, null, 2)).toString('base64');
+            await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                    Authorization: `Bearer ${GITHUB_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: 'Обновление data.json',
+                    content,
+                    branch: GITHUB_BRANCH,
+                    ...(sha ? { sha } : {})
+                })
+            });
+        } catch (e) {
+            console.log('Ошибка сохранения в GitHub:', e.message);
+        }
+    }
+}
     if (balances[id] === undefined) balances[id] = 100000
     return balances[id]
 }
@@ -184,7 +264,7 @@ function isAdmin(id) {
     return ADMIN_PHONES.some(p => clean.includes(p))
 }
 
-function taxWin(amount) { return Math.floor(amount * 0.85) }
+function taxWin(amount) { return Math.floor(amount * 0.9) }
 function getFarm(id) {
     if (!farm[id]) farm[id] = { chickens: 0, cows: 0, pigs: 0, sheep: 0 }
     return farm[id]
@@ -332,7 +412,7 @@ async function startBot() {
     isStarting = true
 
     printBanner()
-
+await loadDataFromGitHub();
     const { state, saveCreds } = await useMultiFileAuthState('auth_info')
     const sock = makeWASocket({
         auth: state,
@@ -349,7 +429,7 @@ async function startBot() {
         } catch (err) {
             console.log('Ошибка получения кода:', err.message);
         }
-    }, 3000);
+    }, 8000);
     }
 
 
@@ -967,23 +1047,13 @@ if (isCmd(text, 'профиль', 'profile')) {
         LINE
     ].join('\n')
 
-const buffer = await generateProfileImage(
-    target,
-    getBalance(target),
-    targetName,
-    rank.name,
-    7,
-    bio,
-    status,
-    title,
-    s.wins,
-    s.losses,
-    l.level,
-    l.xp
-);
-await sock.sendMessage(from, { image: buffer, caption: "📊 Карточка игрока" }, { quoted: msg });
-return
-
+    if (ppUrl) {
+        await sock.sendMessage(from, { image: { url: ppUrl }, caption: profText }, { quoted: msg, mentions: [target] })
+    } else {
+        await sock.sendMessage(from, { text: profText }, { quoted: msg, mentions: [target] })
+    }
+    return
+}
 
 // ===== РАНГИ =====
 if (isCmd(text, 'ранг', 'rank') || isCmd(text, 'ранги', 'ranks')) {
@@ -1061,31 +1131,7 @@ if (isCmd(text, 'топ', 'top')) {
     return
 }
 
-// ==== СМЕНА ФОНА (.слт) ====
-if (text === ".слт") {
-    waitingForBg.add(sender);
-    await sock.sendMessage(from, { text: "📸 Отправь фото, которое хочешь поставить на фон профиля." }, { quoted: msg });
-    return;
-}
-
-if (msg.message.imageMessage && waitingForBg.has(sender)) {
-    try {
-        const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
-        const stream = await downloadContentFromMessage(msg.message.imageMessage, "image");
-        let buffer = Buffer.from([]);
-        for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-
-        const filePath = "./backgrounds/" + sender.split("@")[0] + ".jpg";
-        fs.writeFileSync(filePath, buffer);
-        waitingForBg.delete(sender);
-        await sock.sendMessage(from, { text: "✅ Фон обновлен! Напиши .стата, чтобы проверить." }, { quoted: msg });
-    } catch (e) {
-        console.log(e);
-        await sock.sendMessage(from, { text: "❌ Ошибка при сохранении фото." }, { quoted: msg });
-    }
-    return;
-
-        // ===== СТАТА =====
+// ===== СТАТА =====
 if (isCmd(text, 'стата', 'stats')) {
     const s = getStats(sender)
     const statText = [
@@ -3732,49 +3778,6 @@ if (text && text.startsWith('.репутация')) {
             }
         }
     })
-}
-async function generateProfileImage(sender, balance, name, rankName, activity, bio, status, title, wins, losses, level, xp) {
-    const canvas = createCanvas(1280, 720);
-    const ctx = canvas.getContext("2d");
-
-    const personalBg = "./backgrounds/" + sender.split("@")[0] + ".jpg";
-    const bgPath = fs.existsSync(personalBg) ? personalBg : "./profile_bg.jpg";
-
-    try {
-        const bg = await loadImage(bgPath);
-        ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
-    } catch (e) {
-        ctx.fillStyle = "#111";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 55px sans-serif";
-    ctx.fillText(name || "Игрок", 730, 390);
-
-    ctx.fillStyle = "#00e5ff";
-    ctx.font = "bold 28px sans-serif";
-    ctx.fillText(rankName || "Новичок", 730, 440);
-
-    ctx.fillStyle = "#d8b4e2";
-    ctx.font = "bold 35px sans-serif";
-    ctx.fillText("Ур. " + (level || 1), 120, 590);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 32px sans-serif";
-    ctx.fillText("Био: " + (bio || "—"), 120, 640);
-    ctx.fillText("Статус: " + (status || "—"), 120, 680);
-    ctx.fillText("Титул: " + (title || "—"), 120, 720);
-
-    ctx.font = "bold 35px sans-serif";
-    ctx.fillText("Побед: " + (wins || 0), 600, 640);
-    ctx.fillText("Поражений: " + (losses || 0), 600, 680);
-
-    ctx.fillStyle = "#00e5ff";
-    ctx.font = "bold 40px sans-serif";
-    ctx.fillText("Баланс: " + (balance ? formatMoney(balance) : "0"), 850, 640);
-
-    return canvas.toBuffer("image/png");
 }
 
 startBot()
