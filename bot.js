@@ -2,8 +2,11 @@ const { default: makeWASocket, useMultiFileAuthState, DisconnectReason } = requi
 const qrcode = require('qrcode-terminal')
 const P = require('pino')
 const fs = require('fs')
-
-const DATA_FILE = 'data.json'
+const DATA_FILE = 'data.json';
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+const GITHUB_REPO = 'lokermein/lk-botn';
+const GITHUB_PATH = 'data.json';
+const GITHUB_BRANCH = 'main';
 const ADMIN = '79059135915'
 const FEO_PASSWORD = 'helloy'
 
@@ -80,6 +83,55 @@ let lastBuyAnimal = {}
 let pendingMarriage = {}
 let pendingMath = {}
 
+async function loadDataFromGitHub() {
+    try {
+        if (GITHUB_TOKEN) {
+            const url = `https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${GITHUB_PATH}`;
+            const res = await fetch(url);
+            if (res.ok) {
+                const data = await res.json();
+              balances = data.balances || {}
+lastBonus = data.lastBonus || {}
+lastWork = data.lastWork || {}
+lastRob = data.lastRob || {}
+marriages = data.marriages || {}
+children = data.children || {}
+loveStats = data.loveStats || {}
+stats = data.stats || {}
+inventory = data.inventory || {}
+levels = data.levels || {}
+achievements = data.achievements || {}
+clans = data.clans || {}
+clanMembers = data.clanMembers || {}
+credits = data.credits || {}
+messageCount = data.messageCount || {}
+userBio = data.userBio || {}
+userTitles = data.userTitles || {}
+userStatus = data.userStatus || {}
+bankDeposits = data.bankDeposits || {}
+businesses = data.businesses || {}
+lastTax = data.lastTax || {}
+lastLottery = data.lastLottery || {}
+warnings = data.warnings || {}
+farm = data.farm || {}
+killStats = data.killStats || {}
+businessLastPay = data.businessLastPay || {}
+businessSavings = data.businessSavings || {}
+farmLastBreed = data.farmLastBreed || {}
+jobs = data.jobs || {}
+jobLastPay = data.jobLastPay || {}
+jobSavings = data.jobSavings || {}
+lastDaily = data.lastDaily || {}
+reputation = data.reputation || {}
+clanTreasury = data.clanTreasury || {}
+ownerId = data.ownerId || null
+lastCollect = data.lastCollect || {}
+lastBuyAnimal = data.lastBuyAnimal || {}  
+            }
+        }
+    } catch (e) { console.log('Ошибка GitHub:', e.message) }
+}
+
 if (fs.existsSync(DATA_FILE)) {
     try {
         const data = JSON.parse(fs.readFileSync(DATA_FILE))
@@ -122,17 +174,47 @@ if (fs.existsSync(DATA_FILE)) {
         lastBuyAnimal = data.lastBuyAnimal || {}
     } catch (e) { console.log('Ошибка data.json') }
 }
-
-function saveData() {
-    fs.writeFileSync(DATA_FILE, JSON.stringify({
-        balances, lastBonus, lastWork, lastRob, marriages, children, loveStats,
-        stats, inventory, levels, achievements, clans, clanMembers, credits, messageCount,
-        userBio, userTitles, userStatus, bankDeposits, businesses, lastTax, lastLottery, warnings,
-        farm, killStats, businessLastPay, businessSavings, farmLastBreed,
+async function saveData() {
+    const data = {
+        balances, lastBonus, lastWork, lastRob, marriages, children, loveStats, stats,
+        inventory, levels, achievements, clans, clanMembers, credits, messageCount,
+        userBio, userTitles, userStatus, bankDeposits, businesses, lastTax, lastLottery,
+        warnings, farm, killStats, businessLastPay, businessSavings, farmLastBreed,
         jobs, jobLastPay, jobSavings, lastDaily, reputation, clanTreasury,
         ownerId, lastCollect, lastBuyAnimal
-    }, null, 2))
-}function getBalance(id) {
+    };
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+
+    if (GITHUB_TOKEN) {
+        try {
+            const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_PATH}`;
+            const getRes = await fetch(apiUrl, {
+                headers: { Authorization: `Bearer ${GITHUB_TOKEN}` }
+            });
+            let sha = null;
+            if (getRes.ok) {
+                const info = await getRes.json();
+                sha = info.sha;
+            }
+            const content = Buffer.from(JSON.stringify(data, null, 2)).toString('base64');
+            await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                    Authorization: `Bearer ${GITHUB_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    message: 'Обновление data.json',
+                    content,
+                    branch: GITHUB_BRANCH,
+                    ...(sha ? { sha } : {})
+                })
+            });
+        } catch (e) {
+            console.log('Ошибка сохранения в GitHub:', e.message);
+        }
+    }
+}
     if (balances[id] === undefined) balances[id] = 100000
     return balances[id]
 }
@@ -307,8 +389,8 @@ const C = {
     bgCyn: '\x1b[46m'
 }
 
-const LINE = '================';
-function printBanner() {
+const LINE = '━━━━━━━━━━━━━━━━━━━━'
+    function printBanner() {
     const art = `
 ${C.cyn}${C.b}╔══════════════════════════════════════════╗
 ║                                          ║
@@ -330,14 +412,26 @@ async function startBot() {
     isStarting = true
 
     printBanner()
-
+await loadDataFromGitHub();
     const { state, saveCreds } = await useMultiFileAuthState('auth_info')
     const sock = makeWASocket({
         auth: state,
         printQRInTerminal: false,
         logger: P({ level: 'silent' }),
         syncFullHistory: false
-    })
+    });
+        if (!sock.authState.creds.registered) {
+    const phoneNumber = process.env.WA_PHONE || '79059135915';
+    setTimeout(async () => {
+        try {
+            const code = await sock.requestPairingCode(phoneNumber);
+            console.log('\n\n🔑 ВАШ КОД ДЛЯ ПОДКЛЮЧЕНИЯ:', code, '\n\n');
+        } catch (err) {
+            console.log('Ошибка получения кода:', err.message);
+        }
+    }, 8000);
+    }
+
 
     sock.ev.on('creds.update', saveCreds)
 
