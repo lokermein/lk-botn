@@ -77,6 +77,8 @@ let allChats = new Set()
 let ownerId = null
 let lastCollect = {}
 let lastBuyAnimal = {}
+const waitingForBg = new Set()
+let lastBankTime = {}
 let pendingMarriage = {}
 let pendingMath = {}
 
@@ -120,6 +122,7 @@ if (fs.existsSync(DATA_FILE)) {
         ownerId = data.ownerId || null
         lastCollect = data.lastCollect || {}
         lastBuyAnimal = data.lastBuyAnimal || {}
+    lastBankTime = data.lastBankTime || {}
     } catch (e) { console.log('Ошибка data.json') }
 }
 
@@ -339,17 +342,22 @@ async function startBot() {
         syncFullHistory: false
     });
         if (!sock.authState.creds.registered) {
-    const phoneNumber = process.env.WA_PHONE || '79059135915';
-    setTimeout(async () => {
+    const usePairing = process.env.WA_PAIRING !== "false";
+    const phoneNumber = (process.env.WA_PHONE || '79059135915').replace(/[^0-9]/g, '');
+    if (usePairing) {
+      setTimeout(async () => {
         try {
-            const code = await sock.requestPairingCode(phoneNumber);
-            console.log('\n\n🔑 ВАШ КОД ДЛЯ ПОДКЛЮЧЕНИЯ:', code, '\n\n');
+          const code = await sock.requestPairingCode(phoneNumber);
+          console.log("\n\n🔑 ВАШ 8-ЗНАЧНЫЙ КОД ДЛЯ ПОДКЛЮЧЕНИЯ:", code, "\n\n");
+          console.log("Введите его в WhatsApp: Связанные устройства → Привязать по номеру телефона");
         } catch (err) {
-            console.log('Ошибка получения кода:', err.message);
+          console.log("Ошибка получения кода:", err.message);
         }
-    }, 3000);
+      }, 3000);
+    } else {
+      console.log("Подключение по QR-коду (WA_PAIRING=false)");
     }
-
+  }
 
     sock.ev.on('creds.update', saveCreds)
 
@@ -965,11 +973,8 @@ if (isCmd(text, 'профиль', 'profile')) {
         LINE
     ].join('\n')
 
-    if (ppUrl) {
-        await sock.sendMessage(from, { image: { url: ppUrl }, caption: profText }, { quoted: msg, mentions: [target] })
-    } else {
-        await sock.sendMessage(from, { text: profText }, { quoted: msg, mentions: [target] })
-    }
+    const buffer = await generateProfileImage(target, getBalance(target), targetName, rank.name, l.level, bio, status, title, s.wins, s.losses, l.xp, rep, place, msgCount);
+    await sock.sendMessage(from, { image: buffer, caption: "*КАРТОЧКА ИГРОКА*" }, { quoted: msg, mentions: [target] })
     return
 }
 
@@ -1388,7 +1393,8 @@ if (text && text.startsWith('.банк снять')) {
         await sock.sendMessage(from, { text: `⚠️ *${name}*, у тебя нет вклада.\n${LINE}` }, { quoted: msg })
         return
     }
-    const profit = Math.floor(dep * 0.1)
+    const elapsed = Date.now() - (lastBankTime[sender] || 0)
+    const profit = elapsed >= 600000 ? Math.floor(dep * 0.1) : 0
     const total = dep + profit
     bankDeposits[sender] = 0
     balances[sender] = getBalance(sender) + total
@@ -1782,10 +1788,12 @@ if (text && text.startsWith('.мины ')) {
         await sock.sendMessage(from, { text: `⚠️ *${name}*, укажи сумму: .мины 1000\n${LINE}` }, { quoted: msg })
         return
     }
-    const mine = randomInt(1, 25)
-    const opened = randomInt(1, 25)
+    const totalCells = 25
+    const mineCells = 19
+    const opened = randomInt(1, totalCells)
+    const isMine = opened <= mineCells
     let newBalance = getBalance(sender)
-    if (opened === mine) {
+    if (isMine) {
         newBalance -= amount
         await sock.sendMessage(from, { text: `💥 *МИНЫ*\n\n❌ *${name}*, попал на мину!\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
