@@ -934,6 +934,29 @@ if (isCmd(text, 'баланс', 'balance')) {
 }
 
 // ===== ПРОФИЛЬ =====
+// ==== СМЕНА ФОНА (.слт) ====
+    if (text === ".слт") {
+        waitingForBg.add(sender);
+        await sock.sendMessage(from, { text: "📸 Отправь фото, которое хочешь поставить на фон профиля." }, { quoted: msg });
+        return;
+    }
+    if (msg.message.imageMessage && waitingForBg.has(sender)) {
+        try {
+            const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
+            const stream = await downloadContentFromMessage(msg.message.imageMessage, "image");
+            let buffer = Buffer.from([]);
+            for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
+            const filePath = "./backgrounds/" + sender.split("@")[0] + ".jpg";
+            if (!fs.existsSync("./backgrounds")) fs.mkdirSync("./backgrounds");
+            fs.writeFileSync(filePath, buffer);
+            waitingForBg.delete(sender);
+            await sock.sendMessage(from, { text: "✅ Фон обновлен! Напиши .профиль, чтобы проверить." }, { quoted: msg });
+        } catch (e) {
+            console.log(e);
+            await sock.sendMessage(from, { text: "❌ Ошибка при сохранении фото." }, { quoted: msg });
+        }
+        return;
+
 if (isCmd(text, 'профиль', 'profile')) {
     const target = quoted || sender
     const targetName = quoted ? quotedName : name
@@ -962,28 +985,7 @@ if (isCmd(text, 'профиль', 'profile')) {
     try { ppUrl = await sock.profilePictureUrl(target, 'image') } catch (e) { ppUrl = null }
 
     
-    // ==== СМЕНА ФОНА (.слт) ====
-    if (text === ".слт") {
-        waitingForBg.add(sender);
-        await sock.sendMessage(from, { text: "📸 Отправь фото, которое хочешь поставить на фон профиля." }, { quoted: msg });
-        return;
-    }
-    if (msg.message.imageMessage && waitingForBg.has(sender)) {
-        try {
-            const { downloadContentFromMessage } = require("@whiskeysockets/baileys");
-            const stream = await downloadContentFromMessage(msg.message.imageMessage, "image");
-            let buffer = Buffer.from([]);
-            for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-            const filePath = "./backgrounds/" + sender.split("@")[0] + ".jpg";
-            if (!fs.existsSync("./backgrounds")) fs.mkdirSync("./backgrounds");
-            fs.writeFileSync(filePath, buffer);
-            waitingForBg.delete(sender);
-            await sock.sendMessage(from, { text: "✅ Фон обновлен! Напиши .профиль, чтобы проверить." }, { quoted: msg });
-        } catch (e) {
-            console.log(e);
-            await sock.sendMessage(from, { text: "❌ Ошибка при сохранении фото." }, { quoted: msg });
-        }
-        return;
+    
     }
 
     const profText = [
