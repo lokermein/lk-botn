@@ -331,19 +331,20 @@ let isStarting = false
 async function generateProfileImage(sender, balance, name, rankName, level, bio, status, title, wins, losses, xp, rep, place, msgCount) {
     const canvas = createCanvas(1280, 720);
     const ctx = canvas.getContext("2d");
+    // Фон (градиент), если нет файла
     const grad = ctx.createLinearGradient(0, 0, 1280, 720);
     grad.addColorStop(0, "#0d0d0d");
     grad.addColorStop(1, "#1a0033");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1280, 720);
+    // Пробуем загрузить фон, если есть
     const personalBg = "./backgrounds/" + sender.split("@")[0] + ".jpg";
     const bgPath = fs.existsSync(personalBg) ? personalBg : "./profile_bg.jpg";
-    if (fs.existsSync(bgPath)) {
-        try {
-            const bg = await loadImage(bgPath);
-            ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
-        } catch (e) {}
-    }
+    try {
+        const bg = await loadImage(bgPath);
+        ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
+    } catch (e) {}
+    // Текст
     ctx.fillStyle = "#ffffff"; ctx.font = "bold 55px sans-serif"; ctx.fillText(name || "Игрок", 730, 390);
     ctx.fillStyle = "#00e5ff"; ctx.font = "bold 28px sans-serif"; ctx.fillText(rankName || "Новичок", 730, 440);
     ctx.fillStyle = "#d8b4e2"; ctx.font = "bold 35px sans-serif"; ctx.fillText("Ур. " + (level || 1), 120, 590);
@@ -357,7 +358,6 @@ async function generateProfileImage(sender, balance, name, rankName, level, bio,
     ctx.fillStyle = "#00e5ff"; ctx.font = "bold 40px sans-serif"; ctx.fillText("Баланс: " + (balance ? balance : "0"), 850, 640);
     return canvas.toBuffer("image/png");
 }
-
 
 
 
@@ -620,7 +620,7 @@ if (text && text.startsWith('.выдать ')) {
     }
     balances[sender] = getBalance(sender) + amount
     saveData()
-    await sock.sendMessage(from, { text: `✅ *${name}*, выдано *${amount}* монет.\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+    await sock.sendMessage(from, { text: `✅ *${name}*, выдано *${amount}* монет.\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
     return
 }
 
@@ -717,7 +717,159 @@ if (isCmd(text, 'помощь', 'menu') || isCmd(text, 'меню', 'help')) {
         ''
     ].join('\n')
 
-    const helpText = ["╭━━━━━━━━━━━━━━━━━━━━╮\n       📱  *М Е Н Ю*\n╰━━━━━━━━━━━━━━━━━━━━╯\n\n        ✧˚☆ *LKBOT* ☆˚✧\n\n━━━━━━━━━━━━━━━━━━━━\n\n *ПРОФИЛЬ*\n├ ```.ник <имя>```\n├ ```.профиль``` ```.уровень```\n├ ```.ранг``` ```.ачивки```\n├ ```.рейтинг``` ```.бейджи```\n├ ```.био <текст>```\n├ ```.статус <текст>```\n├ ```.титул <текст>```\n├ ```.моя-репутация```\n└ ```.купить-бейдж <название>```\n\n *ИГРЫ*\n├ ```.игра``` ```.кости```\n├ ```.монетка``` ```.слоты```\n├ ```.колесо``` ```.угадай```\n├ ```.бомба``` ```.напёрстки```\n├ ```.блэкджек``` ```.мины```\n├ ```.краш``` ```.матис```\n├ ```.пенальти``` ```.баскетбол```\n├ ```.скачки``` ```.покер``` ```.21```\n├ ```.рулетка-дуэль```\n├ ```.рулетка-цвет```\n├ ```.больше-меньше```\n├ ```.мины-комбо```\n├ ```.дуэль-кубики```\n├ ```.рулетка-рулетка```\n├ ```.колесо-смерти```\n├ ```.гонка-лошадей```\n├ ```.хоккей``` ```.перетягивание```\n├ ```.крестики```\n├ ```.босс``` ```.бить``` ```.босс-инфо```\n├ ```.событие``` ```.дуэль-турнир```\n├ ```.розыгрыш``` ```.новогодний```\n\n *ФИНАНСЫ*\n├ ```.баланс``` ```.бонус```\n├ ```.ежедневка``` ```.работа```\n├ ```.моя-работа``` ```.снять-работа```\n├ ```.уволиться```\n├ ```.перевод <сумма>```\n├ ```.кредит <сумма>```\n├ ```.вернуть-кредит <сумма>```\n├ ```.долг``` ```.налоги```\n└ ```.лотерея``` ```.банк```\n\n *МАГАЗИН*\n├ ```.магазин``` ```.купить <товар>```\n├ ```.инвентарь``` ```.бизнес```\n├ ```.снять-бизнес```\n└ ```.купить шаурма / мини-завод / мега-завод / аквапарк```\n\n *ФЕРМА*\n├ ```.ферма```\n├ ```.купить курица / корова / свинья / овца```\n├ ```.собрать```\n└ ```.продать курица / корова / свинья / овца```\n\n *СОРЕВНОВАНИЯ*\n├ ```.дуэль <сумма>```\n├ ```.гонка <сумма>``` ```.ограбить```\n├ ```.турнир``` ```.варн```\n├ ```.клан создать / вступить / выйти / топ```\n├ ```.клан-инфо <название>```\n├ ```.клан-казна```\n├ ```.клан вклад <сумма>```\n└ ```.клан вывод <сумма>```\n\n *ЛЮБОВЬ И СЕМЬЯ*\n├ ```.жениться``` ```.да``` ```.развод```\n├ ```.супруг``` ```.любовь```\n├ ```.сын``` ```.дочь``` ```.семья```\n├ ```.топ-семьи```\n├ ```.обнять``` ```.поцеловать```\n├ ```.ударить``` ```.убить```\n├ ```.подарить <сумма>```\n├ ```.дружба``` ```.свидание```\n└ ```.репутация + / -```\n\n *РАЗВЛЕЧЕНИЯ*\n├ ```.бот кто <текст>``` ```.бот пара```\n├ ```.бот шанс <текст>```\n├ ```.бот предсказание```\n├ ```.бот да или нет```\n├ ```.бот кто виноват```\n├ ```.бот правда или действие```\n├ ```.кто я```\n├ ```.выбери <a> или <b>```\n├ ```.комплимент``` ```.проклятие```\n├ ```.друзья``` ```.добавить-друг```\n├ ```.сундук``` ```.рулетка-дня```\n└ ```.серия```\n\n *ТОПЫ*\n├ ```.топ``` ```.топ-богатых```\n├ ```.топ-игроков``` ```.топ-фермеров```\n├ ```.топ-бизнесменов```\n├ ```.инфо``` ```.стата```\n└ ```.стата-группы```\n\n *ГРУППА*\n├ ```.закрыть``` — админ\n└ ```.открыть``` — админ\n\n *ПРОЧЕЕ*\n├ ```.время```\n├ ```.привет```\n└ ```.отмена```\n\n━━━━━━━━━━━━━━━━━━━━\n        *LKBOT*\n    ✦ ИГРАЙ • ПОБЕЖДАЙ ✦\n━━━━━━━━━━━━━━━━━━━━"].join("\n")
+    const helpText = [
+        '👤 *ПРОФИЛЬ*',
+        '├ .ник <имя> — ОБЯЗАТЕЛЬНО!',
+        '├ .профиль',
+        '├ .уровень',
+        '├ .ранг',
+        '├ .ачивки',
+        '├ .рейтинг',
+        '├ .био <текст>',
+        '├ .статус <текст>',
+        '├ .титул <текст>',
+        '├ .бейджи',
+        '├ .моя-репутация',
+        '└ .купить-бейдж <название>',
+        '',
+        '🎮 *ИГРЫ*',
+        '├ .игра — рулетка',
+        '├ .кости <сумма>',
+        '├ .монетка <сумма>',
+        '├ .слоты <сумма>',
+        '├ .колесо <сумма>',
+        '├ .угадай <сумма>',
+        '├ .бомба <сумма>',
+        '├ .напёрстки <сумма>',
+        '├ .блэкджек <сумма>',
+        '├ .мины <сумма>',
+        '├ .краш <сумма> x<коэф>',
+        '├ .матис',
+        '├ .пенальти <сумма>',
+        '├ .баскетбол <сумма>',
+        '├ .скачки <сумма>',
+        '├ .рулетка-дуэль <сумма>',
+        '├ .21 <сумма>',
+        '├ .покер <сумма>',
+        '├ .рулетка-цвет <сумма> <цвет>',
+        '├ .больше-меньше <сумма>',
+        '├ .мины-комбо <сумма>',
+        '├ .дуэль-кубики <сумма> (ответом)',
+        '├ .рулетка-рулетка <сумма>',
+        '├ .колесо-смерти <сумма>',
+        '├ .гонка-лошадей <сумма> <номер>',
+        '├ .хоккей <сумма>',
+        '├ .перетягивание <сумма> (ответом)',
+        '├ .крестики (ответом)',
+        '├ .босс',
+        '├ .бить',
+        '├ .босс-инфо',
+        '├ .событие',
+        '├ .дуэль-турнир <сумма> (ответом)',
+        '├ .розыгрыш',
+        '└ .новогодний',
+        '',
+        '💰 *ФИНАНСЫ*',
+        '├ .баланс',
+        '├ .бонус',
+        '├ .ежедневка',
+        '├ .работа',
+        '├ .работа-шахтер / рыбак / программист / фермер',
+        '├ .моя-работа',
+        '├ .снять-работа',
+        '├ .уволиться',
+        '├ .перевод <сумма>',
+        '├ .кредит <сумма>',
+        '├ .вернуть-кредит <сумма>',
+        '├ .долг',
+        '├ .налоги',
+        '├ .лотерея',
+        '└ .банк',
+        '',
+        '🛒 *МАГАЗИН*',
+        '├ .магазин',
+        '├ .купить <товар>',
+        '├ .инвентарь',
+        '├ .бизнес',
+        '├ .снять-бизнес',
+        '└ .купить шаурма / мини-завод / мега-завод / аквапарк',
+        '',
+        '🚜 *ФЕРМА*',
+        '├ .ферма',
+        '├ .купить курица / корова / свинья / овца (5 сек)',
+        '├ .собрать (1 мин)',
+        '└ .продать курица / корова / свинья / овца',
+        '',
+        '🏆 *СОРЕВНОВАНИЯ*',
+        '├ .дуэль <сумма>',
+        '├ .гонка <сумма>',
+        '├ .ограбить',
+        '├ .турнир',
+        '├ .варн',
+        '├ .клан создать / вступить / выйти / топ',
+        '├ .клан-инфо <название>',
+        '├ .клан-казна',
+        '├ .клан вклад <сумма>',
+        '└ .клан вывод <сумма>',
+        '',
+        '❤️ *ЛЮБОВЬ И СЕМЬЯ*',
+        '├ .жениться (ответом)',
+        '├ .да — подтвердить свадьбу',
+        '├ .развод',
+        '├ .супруг',
+        '├ .любовь',
+        '├ .сын',
+        '├ .дочь',
+        '├ .семья',
+        '├ .топ-семьи',
+        '├ .обнять',
+        '├ .поцеловать',
+        '├ .ударить',
+        '├ .убить',
+        '├ .подарить <сумма>',
+        '├ .дружба',
+        '├ .свидание',
+        '└ .репутация + / -',
+        '',
+        '🎲 *РАЗВЛЕЧЕНИЯ*',
+        '├ .бот кто <текст>',
+        '├ .бот пара',
+        '├ .бот шанс <текст>',
+        '├ .бот предсказание',
+        '├ .бот да или нет',
+        '├ .бот кто виноват',
+        '├ .бот правда или действие',
+        '├ .кто я',
+        '├ .выбери <a> или <b>',
+        '├ .комплимент (ответом)',
+        '├ .проклятие (ответом)',
+        '├ .друзья',
+        '├ .добавить-друг (ответом)',
+        '├ .сундук',
+        '├ .рулетка-дня',
+        '└ .серия',
+        '',
+        '📊 *ТОПЫ*',
+        '├ .топ',
+        '├ .топ-богатых',
+        '├ .топ-игроков',
+        '├ .топ-фермеров',
+        '├ .топ-бизнесменов',
+        '├ .инфо (ответом)',
+        '├ .стата',
+        '└ .стата-группы',
+        '',
+        '🛡️ *ГРУППА*',
+        '├ .закрыть — закрыть (админ)',
+        '└ .открыть — открыть (админ)',
+        '',
+        '📊 *ПРОЧЕЕ*',
+        '├ .время',
+        '├ .привет',
+        '└ .отмена',
+        '',
+        '━━━━━━━━━━━━━━━━━━━━'
+    ].join('\n')
 
     await sock.sendMessage(from, { text: menuHeader + helpText }, { quoted: msg })
     return
@@ -784,6 +936,7 @@ if (isCmd(text, 'баланс', 'balance')) {
     if (text === ".слт") {
         waitingForBg.add(sender);
         await sock.sendMessage(from, { text: "📸 Отправь фото, которое хочешь поставить на фон профиля." }, { quoted: msg });
+        return;
     }
     if (msg.message.imageMessage && waitingForBg.has(sender)) {
         try {
@@ -800,6 +953,7 @@ if (isCmd(text, 'баланс', 'balance')) {
             console.log(e);
             await sock.sendMessage(from, { text: "❌ Ошибка при сохранении фото." }, { quoted: msg });
         }
+        return;
 
 if (isCmd(text, 'профиль', 'profile')) {
     const target = quoted || sender
@@ -859,7 +1013,7 @@ if (isCmd(text, 'профиль', 'profile')) {
         `╰────────────────────────╯`,
         ``,
         `╭─ 💰 *ФИНАНСЫ* ─╮`,
-        `│ 💵 Баланс: *${formatBig(getBalance(target))}*`,
+        `│ 💵 Баланс: *${getBalance(target)}*`,
         `│ 💳 Долг: *${debt}*`,
         `│ 🏦 Вклад: *${bankDeposits[target] || 0}*`,
         `╰────────────────╯`,
@@ -1023,7 +1177,7 @@ if (text && text.startsWith('.титул ')) {
     }
     const price = 50000
     if (getBalance(sender) < price) {
-        await sock.sendMessage(from, { text: `⚠️ *${name}*, титул стоит *${price}*. Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `⚠️ *${name}*, титул стоит *${price}*. Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
         return
     }
     balances[sender] = getBalance(sender) - price
@@ -1099,7 +1253,7 @@ if (text && (text.startsWith('.перевод ') || text.startsWith('.transfer '
     balances[sender] = getBalance(sender) - amount
     balances[quoted] = getBalance(quoted) + amount
     saveData()
-    await sock.sendMessage(from, { text: `💸 *${name}*, переведено *${amount}* монет *${quotedName}*.\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg, mentions: [quoted] })
+    await sock.sendMessage(from, { text: `💸 *${name}*, переведено *${amount}* монет *${quotedName}*.\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg, mentions: [quoted] })
     return
 }
 
@@ -1238,7 +1392,7 @@ if (text && text.startsWith('.купить ')) {
         balances[sender] = getBalance(sender) - prices[item]
         getInventory(sender).push(item)
         saveData()
-        await sock.sendMessage(from, { text: `✅ *${name}*, куплено: *${item}*\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `✅ *${name}*, куплено: *${item}*\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
         return
     }
 
@@ -1305,7 +1459,7 @@ if (text && text.startsWith('.банк снять')) {
     bankDeposits[sender] = 0
     balances[sender] = getBalance(sender) + total
     saveData()
-    await sock.sendMessage(from, { text: `🏦 *${name}*, снято *${total}*.\n📈 Профит: *+${profit}*\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+    await sock.sendMessage(from, { text: `🏦 *${name}*, снято *${total}*.\n📈 Профит: *+${profit}*\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
     return
 }
 
@@ -1346,7 +1500,7 @@ if (isCmd(text, 'снять-бизнес', 'withdraw')) {
     balances[sender] = getBalance(sender) + total
     businessSavings[sender] = {}
     saveData()
-    await sock.sendMessage(from, { text: `💸 *${name}*, снято с бизнесов *${total}* монет.\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+    await sock.sendMessage(from, { text: `💸 *${name}*, снято с бизнесов *${total}* монет.\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
     return
 }
 
@@ -1401,7 +1555,7 @@ if (isCmd(text, 'снять-работа', 'withdrawjob')) {
     balances[sender] = getBalance(sender) + saved
     jobSavings[sender] = 0
     saveData()
-    await sock.sendMessage(from, { text: `💸 *${name}*, снято с работы *${saved}* монет.\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+    await sock.sendMessage(from, { text: `💸 *${name}*, снято с работы *${saved}* монет.\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
     return
 }
 
@@ -1486,7 +1640,7 @@ if (text && text.startsWith('.продать ')) {
     f[a.key]--
     balances[sender] = getBalance(sender) + prices[item]
     saveData()
-    await sock.sendMessage(from, { text: `💰 *${name}*, продано: *${item}* за *+${prices[item]}*.\n🐾 Осталось: *${f[a.key]}*\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+    await sock.sendMessage(from, { text: `💰 *${name}*, продано: *${item}* за *+${prices[item]}*.\n🐾 Осталось: *${f[a.key]}*\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
     return
 }// ===== КОСТИ =====
 if (text && text.startsWith('.кости ')) {
@@ -1512,7 +1666,7 @@ if (text && text.startsWith('.кости ')) {
     }
     balances[sender] = newBalance
     saveData()
-    result += `\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}`
+    result += `\n💰 Баланс: *${newBalance}*\n${LINE}`
     await sock.sendMessage(from, { text: result }, { quoted: msg })
     return
 }
@@ -1541,7 +1695,7 @@ if (text && text.startsWith('.монетка ')) {
     }
     balances[sender] = newBalance
     saveData()
-    result += `\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}`
+    result += `\n💰 Баланс: *${newBalance}*\n${LINE}`
     await sock.sendMessage(from, { text: result }, { quoted: msg })
     return
 }
@@ -1573,7 +1727,7 @@ if (text && text.startsWith('.слоты ')) {
     }
     balances[sender] = newBalance
     saveData()
-    result += `\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}`
+    result += `\n💰 Баланс: *${newBalance}*\n${LINE}`
     await sock.sendMessage(from, { text: result }, { quoted: msg })
     return
 }
@@ -1602,7 +1756,7 @@ if (text && text.startsWith('.колесо ')) {
     }
     balances[sender] = newBalance
     saveData()
-    result += `\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}`
+    result += `\n💰 Баланс: *${newBalance}*\n${LINE}`
     await sock.sendMessage(from, { text: result }, { quoted: msg })
     return
 }
@@ -1644,7 +1798,7 @@ if (text && text.startsWith('.блэкджек ')) {
     }
     balances[sender] = newBalance
     saveData()
-    await sock.sendMessage(from, { text: `╔══════════════════════╗\n║  🃏 *БЛЭКДЖЕК*  ║\n╚══════════════════════╝\n\n👤 *${name}*\n\n🎴 Твои: *${playerCards.join(', ')}* = *${playerSum}*\n🎴 Дилер: *${dealerCards.join(', ')}* = *${dealerSum}*\n\n${result}\n💰 Баланс: *${formatBig(newBalance)}*\n\n${LINE}` }, { quoted: msg })
+    await sock.sendMessage(from, { text: `╔══════════════════════╗\n║  🃏 *БЛЭКДЖЕК*  ║\n╚══════════════════════╝\n\n👤 *${name}*\n\n🎴 Твои: *${playerCards.join(', ')}* = *${playerSum}*\n🎴 Дилер: *${dealerCards.join(', ')}* = *${dealerSum}*\n\n${result}\n💰 Баланс: *${newBalance}*\n\n${LINE}` }, { quoted: msg })
     return
 }
 
@@ -1701,11 +1855,11 @@ if (text && text.startsWith('.мины ')) {
     let newBalance = getBalance(sender)
     if (isMine) {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `💥 *МИНЫ*\n\n❌ *${name}*, попал на мину!\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `💥 *МИНЫ*\n\n❌ *${name}*, попал на мину!\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         const w = taxWin(amount * 2)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `💣 *МИНЫ*\n\n✅ *${name}*, безопасная клетка!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `💣 *МИНЫ*\n\n✅ *${name}*, безопасная клетка!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1735,13 +1889,13 @@ if (text && text.startsWith('.краш ')) {
         const w = Math.floor(amount * targetMult)
         newBalance = newBalance - amount + w
         await sock.sendMessage(from, {
-            text: `📈 *КРАШ*\n\n🚀 Ракета долетела до *x${targetMult}*\n✅ *${name}*, ты успел забрать!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}`
+            text: `📈 *КРАШ*\n\n🚀 Ракета долетела до *x${targetMult}*\n✅ *${name}*, ты успел забрать!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}`
         }, { quoted: msg })
     } else {
         const crashAt = (Math.random() * (targetMult - 1) + 1).toFixed(2)
         newBalance -= amount
         await sock.sendMessage(from, {
-            text: `💥 *КРАШ*\n\n📉 Ракета упала на *x${crashAt}*\n❌ *${name}*, не успел.\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}`
+            text: `💥 *КРАШ*\n\n📉 Ракета упала на *x${crashAt}*\n❌ *${name}*, не успел.\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}`
         }, { quoted: msg })
     }
     balances[sender] = newBalance
@@ -1770,10 +1924,10 @@ if (text && text.startsWith('.пенальти ')) {
     if (win) {
         const w = taxWin(amount * 2)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `⚽ *ПЕНАЛЬТИ*\n\n✅ *${name}*, ГОЛ!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `⚽ *ПЕНАЛЬТИ*\n\n✅ *${name}*, ГОЛ!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `⚽ *ПЕНАЛЬТИ*\n\n❌ *${name}*, мимо.\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `⚽ *ПЕНАЛЬТИ*\n\n❌ *${name}*, мимо.\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1791,11 +1945,11 @@ if (text && text.startsWith('.баскетбол ')) {
     let newBalance = getBalance(sender)
     if (points === 0) {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🏀 *БАСКЕТБОЛ*\n\n❌ *${name}*, промах.\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🏀 *БАСКЕТБОЛ*\n\n❌ *${name}*, промах.\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         const w = taxWin(amount * points)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🏀 *БАСКЕТБОЛ*\n\n✅ *${name}*, *${points}* очка!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🏀 *БАСКЕТБОЛ*\n\n✅ *${name}*, *${points}* очка!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1814,10 +1968,10 @@ if (text && text.startsWith('.скачки ')) {
     if (winner === 1) {
         const w = taxWin(amount * 3)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🐎 *СКАЧКИ*\n\n🏆 Победила лошадь №1!\n✅ *${name}*, выигрыш *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🐎 *СКАЧКИ*\n\n🏆 Победила лошадь №1!\n✅ *${name}*, выигрыш *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🐎 *СКАЧКИ*\n\n🏆 Победила лошадь №${winner}.\n❌ *${name}*, потеряно *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🐎 *СКАЧКИ*\n\n🏆 Победила лошадь №${winner}.\n❌ *${name}*, потеряно *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1837,10 +1991,10 @@ if (text && text.startsWith('.рулетка-дуэль ')) {
     if (my > bot) {
         const w = taxWin(amount * 2)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🎰 *ДУЭЛЬ*\n\n👤 Ты: ${my}\n🤖 Бот: ${bot}\n\n✅ Победа! *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🎰 *ДУЭЛЬ*\n\n👤 Ты: ${my}\n🤖 Бот: ${bot}\n\n✅ Победа! *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🎰 *ДУЭЛЬ*\n\n👤 Ты: ${my}\n🤖 Бот: ${bot}\n\n❌ Проигрыш! *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🎰 *ДУЭЛЬ*\n\n👤 Ты: ${my}\n🤖 Бот: ${bot}\n\n❌ Проигрыш! *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1863,14 +2017,14 @@ if (text && text.startsWith('.21 ')) {
     if (sum === 21) {
         const w = taxWin(amount * 5)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🃏 *21*\n\n🎴 ${c1}, ${c2}, ${c3} = *${sum}*\n\n🎉 БЛЭКДЖЕК! *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🃏 *21*\n\n🎴 ${c1}, ${c2}, ${c3} = *${sum}*\n\n🎉 БЛЭКДЖЕК! *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else if (sum > 21) {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🃏 *21*\n\n🎴 ${c1}, ${c2}, ${c3} = *${sum}*\n\n❌ Перебор! *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🃏 *21*\n\n🎴 ${c1}, ${c2}, ${c3} = *${sum}*\n\n❌ Перебор! *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         const w = taxWin(Math.floor(amount * 1.5))
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🃏 *21*\n\n🎴 ${c1}, ${c2}, ${c3} = *${sum}*\n\n✅ *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🃏 *21*\n\n🎴 ${c1}, ${c2}, ${c3} = *${sum}*\n\n✅ *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1898,18 +2052,18 @@ if (text && text.startsWith('.покер ')) {
     if (isFlush) {
         const w = taxWin(amount * 10)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🃏 *ПОКЕР*\n\n🎴 ${handText}\n\n🔥 *ФЛЕШ!* +${w}\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🃏 *ПОКЕР*\n\n🎴 ${handText}\n\n🔥 *ФЛЕШ!* +${w}\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else if (isStreet) {
         const w = taxWin(amount * 6)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🃏 *ПОКЕР*\n\n🎴 ${handText}\n\n✅ *СТРИТ!* +${w}\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🃏 *ПОКЕР*\n\n🎴 ${handText}\n\n✅ *СТРИТ!* +${w}\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else if (isPair) {
         const w = taxWin(amount * 2)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🃏 *ПОКЕР*\n\n🎴 ${handText}\n\n✅ *ПАРА!* +${w}\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🃏 *ПОКЕР*\n\n🎴 ${handText}\n\n✅ *ПАРА!* +${w}\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🃏 *ПОКЕР*\n\n🎴 ${handText}\n\n❌ Ничего! *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🃏 *ПОКЕР*\n\n🎴 ${handText}\n\n❌ Ничего! *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1935,10 +2089,10 @@ if (text && text.startsWith('.рулетка-цвет ')) {
     if (win) {
         const w = taxWin(amount * 2)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🎨 *РУЛЕТКА-ЦВЕТ*\n\n🎯 Выпало: *${winColor}*\n✅ *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🎨 *РУЛЕТКА-ЦВЕТ*\n\n🎯 Выпало: *${winColor}*\n✅ *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🎨 *РУЛЕТКА-ЦВЕТ*\n\n🎯 Выпало: *${winColor}*\n❌ *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🎨 *РУЛЕТКА-ЦВЕТ*\n\n🎯 Выпало: *${winColor}*\n❌ *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1959,10 +2113,10 @@ if (text && text.startsWith('.больше-меньше ')) {
     if (win) {
         const w = taxWin(amount * 2)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `⬆️ *БОЛЬШЕ-МЕНЬШЕ*\n\n📊 Было: ${base}\n📊 Стало: ${next}\n\n✅ Больше! *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `⬆️ *БОЛЬШЕ-МЕНЬШЕ*\n\n📊 Было: ${base}\n📊 Стало: ${next}\n\n✅ Больше! *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `⬇️ *БОЛЬШЕ-МЕНЬШЕ*\n\n📊 Было: ${base}\n📊 Стало: ${next}\n\n❌ Меньше! *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `⬇️ *БОЛЬШЕ-МЕНЬШЕ*\n\n📊 Было: ${base}\n📊 Стало: ${next}\n\n❌ Меньше! *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -1985,10 +2139,10 @@ if (text && text.startsWith('.мины-комбо ')) {
     if (safe) {
         const w = taxWin(amount * 5)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `💣 *МИНЫ-КОМБО*\n\n✅ *${name}*, 3 безопасных клетки!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `💣 *МИНЫ-КОМБО*\n\n✅ *${name}*, 3 безопасных клетки!\n💸 Выигрыш: *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `💥 *МИНЫ-КОМБО*\n\n❌ *${name}*, попал на мину!\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `💥 *МИНЫ-КОМБО*\n\n❌ *${name}*, попал на мину!\n💸 Потеряно: *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -2036,10 +2190,10 @@ if (text && text.startsWith('.рулетка-рулетка ')) {
     if (win) {
         const w = taxWin(amount * 10)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🎰 *ДВОЙНАЯ РУЛЕТКА*\n\n🎯 Спин 1: *${r1}*\n🎯 Спин 2: *${r2}*\n\n🎉 Совпадение! *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🎰 *ДВОЙНАЯ РУЛЕТКА*\n\n🎯 Спин 1: *${r1}*\n🎯 Спин 2: *${r2}*\n\n🎉 Совпадение! *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🎰 *ДВОЙНАЯ РУЛЕТКА*\n\n🎯 Спин 1: *${r1}*\n🎯 Спин 2: *${r2}*\n\n❌ Не совпало! *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🎰 *ДВОЙНАЯ РУЛЕТКА*\n\n🎯 Спин 1: *${r1}*\n🎯 Спин 2: *${r2}*\n\n❌ Не совпало! *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -2058,10 +2212,10 @@ if (text && text.startsWith('.колесо-смерти ')) {
     if (win) {
         const w = taxWin(amount * 2)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🎡 *КОЛЕСО СМЕРТИ*\n\n🎯 Сектор: *x2*\n✅ *${name}*, выигрыш! *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🎡 *КОЛЕСО СМЕРТИ*\n\n🎯 Сектор: *x2*\n✅ *${name}*, выигрыш! *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `💀 *КОЛЕСО СМЕРТИ*\n\n🎯 Сектор: *x0*\n❌ *${name}*, потеряно *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `💀 *КОЛЕСО СМЕРТИ*\n\n🎯 Сектор: *x0*\n❌ *${name}*, потеряно *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -2086,10 +2240,10 @@ if (text && text.startsWith('.гонка-лошадей ')) {
     if (winner === horse) {
         const w = taxWin(amount * 3)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🐎 *ГОНКА*\n\n🏆 Победила №${winner}\n✅ Ты выбрал №${horse} — *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🐎 *ГОНКА*\n\n🏆 Победила №${winner}\n✅ Ты выбрал №${horse} — *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🐎 *ГОНКА*\n\n🏆 Победила №${winner}\n❌ Ты выбрал №${horse} — *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🐎 *ГОНКА*\n\n🏆 Победила №${winner}\n❌ Ты выбрал №${horse} — *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -2108,10 +2262,10 @@ if (text && text.startsWith('.хоккей ')) {
     if (win) {
         const w = taxWin(amount * 2)
         newBalance = newBalance - amount + w
-        await sock.sendMessage(from, { text: `🏒 *ХОККЕЙ*\n\n✅ *${name}*, ГОЛ! *+${w}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🏒 *ХОККЕЙ*\n\n✅ *${name}*, ГОЛ! *+${w}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     } else {
         newBalance -= amount
-        await sock.sendMessage(from, { text: `🏒 *ХОККЕЙ*\n\n❌ *${name}*, отбита. *-${amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🏒 *ХОККЕЙ*\n\n❌ *${name}*, отбита. *-${amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
     }
     balances[sender] = newBalance
     saveData()
@@ -2205,7 +2359,7 @@ if (isCmd(text, 'розыгрыш', 'giveaway')) {
     if (prize > 0) {
         balances[sender] = getBalance(sender) + prize
         saveData()
-        await sock.sendMessage(from, { text: `🎉 *РОЗЫГРЫШ*\n\n🎁 *${name}*, выигрыш *${prize}*!\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🎉 *РОЗЫГРЫШ*\n\n🎁 *${name}*, выигрыш *${prize}*!\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
     } else {
         saveData()
         await sock.sendMessage(from, { text: `🎁 *РОЗЫГРЫШ*\n\n😔 *${name}*, ничего.\n${LINE}` }, { quoted: msg })
@@ -2227,7 +2381,7 @@ if (isCmd(text, 'новогодний', 'newyear')) {
     const bonus = 500000
     balances[sender] = getBalance(sender) + bonus
     saveData()
-    await sock.sendMessage(from, { text: `🎄 *НОВЫЙ ГОД*\n\n🎁 *${name}*, +${bonus}!\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+    await sock.sendMessage(from, { text: `🎄 *НОВЫЙ ГОД*\n\n🎁 *${name}*, +${bonus}!\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
     return
 }
 
@@ -2342,7 +2496,7 @@ if (isCmd(text, 'ежедневка', 'dailydraw')) {
     lastDaily[sender] = now
     lastDaily[sender + '_streak'] = streak + 1
     saveData()
-    await sock.sendMessage(from, { text: `╔══════════════════════╗\n║  🎁 *ЕЖЕДНЕВКА*  ║\n╚══════════════════════╝\n\n👤 *${name}*\n\n💰 *+${bonus}*\n🔥 Серия: *${streak + 1}*\n💵 Баланс: *${formatBig(getBalance(sender))}*\n\n${LINE}` }, { quoted: msg })
+    await sock.sendMessage(from, { text: `╔══════════════════════╗\n║  🎁 *ЕЖЕДНЕВКА*  ║\n╚══════════════════════╝\n\n👤 *${name}*\n\n💰 *+${bonus}*\n🔥 Серия: *${streak + 1}*\n💵 Баланс: *${getBalance(sender)}*\n\n${LINE}` }, { quoted: msg })
     return
 }
 
@@ -2472,7 +2626,7 @@ if (isCmd(text, 'турнир', 'tournament')) {
     if (win) {
         balances[sender] = getBalance(sender) + prize
         saveData()
-        await sock.sendMessage(from, { text: `🏆 *${name}*, ПОБЕДА! *+${prize}*\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+        await sock.sendMessage(from, { text: `🏆 *${name}*, ПОБЕДА! *+${prize}*\n💰 Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
     } else {
         saveData()
         await sock.sendMessage(from, { text: `⚔️ *${name}*, вылетел. *-50000*\n${LINE}` }, { quoted: msg })
@@ -2898,7 +3052,7 @@ if (text && text.startsWith('.подарить ')) {
     balances[quoted] = getBalance(quoted) + amount
     getLove(sender).gifts++
     saveData()
-    await sock.sendMessage(from, { text: `${LINE}\n🎁 *ПОДАРОК*\n${LINE}\n\n👤 *${name}* подарил(а) *${quotedName}* *${amount}* монет!\n💰 Баланс: *${formatBig(getBalance(sender))}*\n\n${LINE}` }, { quoted: msg, mentions: [quoted] })
+    await sock.sendMessage(from, { text: `${LINE}\n🎁 *ПОДАРОК*\n${LINE}\n\n👤 *${name}* подарил(а) *${quotedName}* *${amount}* монет!\n💰 Баланс: *${getBalance(sender)}*\n\n${LINE}` }, { quoted: msg, mentions: [quoted] })
     return
 }
 
@@ -3155,7 +3309,7 @@ if (text && text.startsWith('.репутация')) {
             const prize = prizes[randomInt(0, prizes.length - 1)]
             balances[sender] = getBalance(sender) + prize
             saveData()
-            await sock.sendMessage(from, { text: `╔══════════════════════╗\n║  🎁 *СУНДУК*  ║\n╚══════════════════════╝\n\n👤 *${name}*\n\n🎉 Открыт! Выпало: *+${prize}*\n💰 Баланс: *${formatBig(getBalance(sender))}*\n\n⏳ Следующий: через 12 ч.\n${LINE}` }, { quoted: msg })
+            await sock.sendMessage(from, { text: `╔══════════════════════╗\n║  🎁 *СУНДУК*  ║\n╚══════════════════════╝\n\n👤 *${name}*\n\n🎉 Открыт! Выпало: *+${prize}*\n💰 Баланс: *${getBalance(sender)}*\n\n⏳ Следующий: через 12 ч.\n${LINE}` }, { quoted: msg })
             return
         }
 
@@ -3174,7 +3328,7 @@ if (text && text.startsWith('.репутация')) {
             const win = sectors[randomInt(0, sectors.length - 1)]
             balances[sender] = getBalance(sender) + win
             saveData()
-            await sock.sendMessage(from, { text: `╔══════════════════════╗\n║  🎡 *РУЛЕТКА ДНЯ*  ║\n╚══════════════════════╝\n\n👤 *${name}*\n\n🎯 Выпало: *${win}*\n💰 Баланс: *${formatBig(getBalance(sender))}*\n\n${LINE}` }, { quoted: msg })
+            await sock.sendMessage(from, { text: `╔══════════════════════╗\n║  🎡 *РУЛЕТКА ДНЯ*  ║\n╚══════════════════════╝\n\n👤 *${name}*\n\n🎯 Выпало: *${win}*\n💰 Баланс: *${getBalance(sender)}*\n\n${LINE}` }, { quoted: msg })
             return
         }
 
@@ -3308,7 +3462,7 @@ if (text && text.startsWith('.репутация')) {
             const partner = getMarriage(target)
             const kids = getChildren(target)
             const totalA = (f.chickens || 0) + (f.cows || 0) + (f.pigs || 0) + (f.sheep || 0)
-            const infoText = `╔══════════════════════╗\n║  📋 *ИНФО*\n╚══════════════════════╝\n\n👤 *${quotedName}*\n\n⭐ Уровень: *${l.level}*\n💰 Баланс: *${formatBig(getBalance(target))}*\n🏆 Побед: *${s.wins}*\n💀 Поражений: *${s.losses}*\n⭐ Репутация: *${getRep(target)}*\n\n💍 Брак: *${partner ? 'да' : 'нет'}*\n👶 Детей: *${kids.length}*\n🚜 Животных: *${totalA}*\n🏢 Бизнесов: *${bizList.length}*\n\n${LINE}`
+            const infoText = `╔══════════════════════╗\n║  📋 *ИНФО*\n╚══════════════════════╝\n\n👤 *${quotedName}*\n\n⭐ Уровень: *${l.level}*\n💰 Баланс: *${getBalance(target)}*\n🏆 Побед: *${s.wins}*\n💀 Поражений: *${s.losses}*\n⭐ Репутация: *${getRep(target)}*\n\n💍 Брак: *${partner ? 'да' : 'нет'}*\n👶 Детей: *${kids.length}*\n🚜 Животных: *${totalA}*\n🏢 Бизнесов: *${bizList.length}*\n\n${LINE}`
             await sock.sendMessage(from, { text: infoText }, { quoted: msg, mentions: [target] })
             return
         }
@@ -3424,7 +3578,7 @@ if (text && text.startsWith('.репутация')) {
             if (bet.step === 'amount') {
                 const amount = parseInt(text)
                 if (isNaN(amount) || amount <= 0 || amount > getBalance(sender)) {
-                    await sock.sendMessage(from, { text: `⚠️ *${name}*, неверно. Баланс: *${formatBig(getBalance(sender))}*\n${LINE}` }, { quoted: msg })
+                    await sock.sendMessage(from, { text: `⚠️ *${name}*, неверно. Баланс: *${getBalance(sender)}*\n${LINE}` }, { quoted: msg })
                     return
                 }
                 bet.amount = amount
@@ -3476,7 +3630,7 @@ if (text && text.startsWith('.репутация')) {
                 }
                 balances[sender] = newBalance
                 saveData()
-                result += `\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}`
+                result += `\n💰 Баланс: *${newBalance}*\n${LINE}`
                 await sock.sendMessage(from, { text: result }, { quoted: msg })
                 delete pendingBets[sender]
                 return
@@ -3501,13 +3655,13 @@ if (text && text.startsWith('.репутация')) {
                 newBalance = newBalance - guess.amount + win
                 s.wins++
                 addXP(sender, 5)
-                await sock.sendMessage(from, { text: `${LINE}\n🎉 *${name}*, угадал!\n💸 Выигрыш: *+${win}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+                await sock.sendMessage(from, { text: `${LINE}\n🎉 *${name}*, угадал!\n💸 Выигрыш: *+${win}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
                 delete pendingGuess[sender]
             } else {
                 if (guess.tries >= (guess.isCups ? 1 : 3)) {
                     newBalance -= guess.amount
                     s.losses++
-                    await sock.sendMessage(from, { text: `${LINE}\n❌ *${name}*, не угадал. Было *${guess.secret}*.\n💸 Потеряно: *-${guess.amount}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+                    await sock.sendMessage(from, { text: `${LINE}\n❌ *${name}*, не угадал. Было *${guess.secret}*.\n💸 Потеряно: *-${guess.amount}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
                     delete pendingGuess[sender]
                 } else {
                     await sock.sendMessage(from, { text: `❌ Не то. Попытка *${guess.tries}/3*.\n${LINE}` }, { quoted: msg })
@@ -3536,7 +3690,7 @@ if (text && text.startsWith('.репутация')) {
             if (num === bomb.bomb) {
                 newBalance -= bomb.amount
                 s.losses++
-                await sock.sendMessage(from, { text: `${LINE}\n💥 *БОМБА!* *${name}*, проиграл *${bomb.amount}*.\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+                await sock.sendMessage(from, { text: `${LINE}\n💥 *БОМБА!* *${name}*, проиграл *${bomb.amount}*.\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
                 delete pendingBomb[sender]
             } else {
                 if (bomb.step >= 3) {
@@ -3544,7 +3698,7 @@ if (text && text.startsWith('.репутация')) {
                     newBalance = newBalance - bomb.amount + win
                     s.wins++
                     addXP(sender, 10)
-                    await sock.sendMessage(from, { text: `${LINE}\n🎉 *${name}*, выжил 3 раза!\n💸 Выигрыш: *+${win}*\n💰 Баланс: *${formatBig(newBalance)}*\n${LINE}` }, { quoted: msg })
+                    await sock.sendMessage(from, { text: `${LINE}\n🎉 *${name}*, выжил 3 раза!\n💸 Выигрыш: *+${win}*\n💰 Баланс: *${newBalance}*\n${LINE}` }, { quoted: msg })
                     delete pendingBomb[sender]
                 } else {
                     bomb.step++
@@ -3591,7 +3745,7 @@ if (text && text.startsWith('.репутация')) {
                         balances[sender] = getBalance(sender) + math.prize
                         saveData()
                         await sock.sendMessage(from, {
-                            text: `${LINE}\n🏆 *ПОБЕДА!*\n\n✅ Все *3* примера решены!\n💰 Выигрыш: *+${math.prize}*\n💰 Баланс: *${formatBig(getBalance(sender))}*\n${LINE}`
+                            text: `${LINE}\n🏆 *ПОБЕДА!*\n\n✅ Все *3* примера решены!\n💰 Выигрыш: *+${math.prize}*\n💰 Баланс: *${getBalance(sender)}*\n${LINE}`
                         }, { quoted: msg })
                         delete pendingMath[sender]
                         return
